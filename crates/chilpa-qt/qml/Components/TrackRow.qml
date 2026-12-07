@@ -44,6 +44,8 @@ TrackRowSlot {
     property string composer: ""
     property bool explicitContent: false
     property bool aiGenerated: false
+    // When it joined the collection, shown where the columns ask for it.
+    property string added: ""
     property var sourceInfo: ({})
     property bool selectionMode: false
     // The first row of a group in a list whose group names stay at the top.

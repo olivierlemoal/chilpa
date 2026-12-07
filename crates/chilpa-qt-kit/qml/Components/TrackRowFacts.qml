@@ -60,6 +60,18 @@ Item {
         pointerPreview: facts.row.ratingPreview
     }
     Text {
+        objectName: "trackAdded"
+        x: facts.row.cols.addedX
+        width: Math.max(0, facts.row.cols.added - Metrics.gap12)
+        visible: facts.row.cols.added > 0
+        anchors.verticalCenter: parent.verticalCenter
+        text: visible ? facts.row.added || "" : ""
+        elide: Text.ElideRight
+        font.pointSize: Type.small
+        font.features: { "tnum": 1 }
+        color: Theme.color.textSecondary
+    }
+    Text {
         x: facts.row.cols.playsX
         width: facts.row.cols.plays - Metrics.gap12
         visible: facts.row.cols.plays > 0

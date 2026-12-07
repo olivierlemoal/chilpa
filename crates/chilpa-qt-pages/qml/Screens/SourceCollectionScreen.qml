@@ -66,6 +66,16 @@ Item {
         property alias expanded: actions.quickIndex
         function albumId(at,rev) { return at === actions.quickIndex ? actions.quickAction.cardId || 0 : 0 }
     }
+    // The columns of the list view, shared by every row.
+    TrackColumns {
+        id: trackColumns
+        width: grid.layoutWidth
+        rich: SettingsModel.density === "rich"
+        sheet: true
+        optionalColumns: ["index", "favorite", "time", "added"]
+        showAdded: true
+        rows: collection.count
+    }
     AlbumGrid {
         id: grid
         anchors.fill:parent
@@ -74,18 +84,16 @@ Item {
         windowCount:collection.count
         topMargin:Metrics.contentTop; bottomMargin:Metrics.contentBottom
         list:page.listView
-        listRowHeight:Metrics.rowCompact
+        listRowHeight:trackColumns.rich ? Metrics.rowRich : Metrics.rowCompact
         rowDelegate: Component {
             CollectionRow {
                 readonly property var gridRow: parent?.parent || null
-                readonly property int at: gridRow?.first || 0
-                width: parent?.width || 0
+                at: gridRow?.first || 0
+                cols: trackColumns
                 entry: gridRow && collection ? page.decode(collection.entry(at,collection.revision)) : ({})
-                tint: at
                 enabled: !!entry.rowToken
                 favorites: page.about.actions?.favorite === true
                 favoriteBusy: !!entry.rowToken && actions.favoriteAction?.token === entry.rowToken
-                expanded: actions.quickIndex === at
                 onOpened: actions.openItem(entry,at)
                 onMenuRequested: (x,y)=>{ const point=mapToItem(page,x,y); actions.showMenu(entry,point.x,point.y,at) }
                 onFavoriteRequested: on=>actions.requestAction(entry,"favorite",0,0,on,at)

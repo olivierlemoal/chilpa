@@ -140,6 +140,7 @@ pub(super) fn row(item: &Value, token: String) -> Value {
         "tracks",
         "disc_number",
         "track_number",
+        "added_at",
     ] {
         if item[field].is_number() {
             row[field] = item[field].clone();
