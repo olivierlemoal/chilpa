@@ -129,7 +129,7 @@ fn image_fallback(value: &Value) -> &str {
 }
 pub(super) fn row(item: &Value, token: String) -> Value {
     let mut row = json!({"rowToken":token,"kind":label(&item["kind"],64),"title":label(&item["title"],256),
-        "artist":label(&item["artist"],256),"subtitle":label(&item["subtitle"],256),"label":label(&item["label"],256),
+        "artist":label(&item["artist"],256),"album":label(&item["album"],256),"subtitle":label(&item["subtitle"],256),"label":label(&item["label"],256),
         "ref":item["ref"].as_str().filter(|reference|crate::native_page_request::valid_reference(reference)).unwrap_or_default(),
         "image_fallback":image_fallback(&item["image_fallback"]),
         "image":item["image"].as_str().filter(|image|image.len()<=4096).unwrap_or_default(),

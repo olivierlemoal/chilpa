@@ -25,6 +25,12 @@ Item {
     readonly property var about: state.header || ({})
     property bool restorePending: true
     property double seenGeneration: 0
+    // Rows or cards, for every plugin collection.
+    property bool listView: SettingsModel.kept("ui.collection.view") === "list"
+    function chooseView(list) {
+        listView = list
+        SettingsModel.keep("ui.collection.view", list ? "list" : "grid")
+    }
     function decode(text) { try { return JSON.parse(text || "{}") } catch (_) { return {} } }
     function activate() {
         if (activePage) openCollection()
@@ -67,6 +73,24 @@ Item {
         model:rows
         windowCount:collection.count
         topMargin:Metrics.contentTop; bottomMargin:Metrics.contentBottom
+        list:page.listView
+        listRowHeight:Metrics.rowCompact
+        rowDelegate: Component {
+            CollectionRow {
+                readonly property var gridRow: parent?.parent || null
+                readonly property int at: gridRow?.first || 0
+                width: parent?.width || 0
+                entry: gridRow && collection ? page.decode(collection.entry(at,collection.revision)) : ({})
+                tint: at
+                enabled: !!entry.rowToken
+                favorites: page.about.actions?.favorite === true
+                favoriteBusy: !!entry.rowToken && actions.favoriteAction?.token === entry.rowToken
+                expanded: actions.quickIndex === at
+                onOpened: actions.openItem(entry,at)
+                onMenuRequested: (x,y)=>{ const point=mapToItem(page,x,y); actions.showMenu(entry,point.x,point.y,at) }
+                onFavoriteRequested: on=>actions.requestAction(entry,"favorite",0,0,on,at)
+            }
+        }
         cardDelegate: Component {
             CollectionTile {
                 required property int index
@@ -123,7 +147,8 @@ Item {
             }
             CollectionControls {
                 width:parent.width; source:page.source; about:page.about
-                busy:collection.busy; silentWork:actions.silentWork; active:page.activePage
+                busy:collection.busy; silentWork:actions.silentWork; active:page.activePage; listView:page.listView
+                onViewChosen: list=>page.chooseView(list)
                 onRefreshRequested:actions.refreshCollection()
                 onCreatePlaylistRequested:actions.createPlaylist()
             }

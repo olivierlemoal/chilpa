@@ -10,6 +10,7 @@ import "../../qml" as PageHosts
 import "qrc:/qt/qml/app/chilpa/kit/qml/Components" as KitUi
 import "qrc:/qt/qml/app/chilpa/kit/qml/Patterns" as KitPatterns
 import "qrc:/qt/qml/app/chilpa/kit/qml/Primitives" as KitPrimitives
+import "qrc:/qt/qml/app/chilpa/kit/qml/Theme" as KitTheme
 
 TestCase {
     id: test
@@ -132,6 +133,32 @@ TestCase {
         model.ready=true;tryCompare(model,"lastAction","play");compare(model.lastRow,0)
         actions(page).openItem(items[0]);tryCompare(Navigation,"selectedId",-1)
         actions(page).openItem(items[2]);tryCompare(Navigation,"went",["source","fixture native:artist:1"])
+    }
+    function test_list_view_shows_text_rows_plays_them_and_is_remembered() {
+        Sources.pages={"fixture native:saved:all":document({items:[
+            {rowToken:"row:0",kind:"track",ref:"track:1",title:"First song",artist:"Singer",album:"Debut",duration_ms:185000,_host:{track_row:0}},
+            {rowToken:"row:1",kind:"album",ref:"album:1",title:"Record",artist:"Band",year:1999,tracks:12,_host:{card_id:-1,track_row:-1}}
+        ]})}
+        Sources.revision++
+        const page=createTemporaryObject(collectionFactory,test)
+        tryVerify(()=>page.scrollView.count>0)
+        verify(!page.listView,"cards stay the default")
+        findChild(page,"collectionViewSwitcher").activated(0)
+        compare(SettingsModel.kept("ui.collection.view"),"list")
+        compare(grid(page).rowHeight,KitTheme.Metrics.rowCompact)
+        const row=at=>findItem(page,item=>item.detail !== undefined && item.at === at && item.visible)
+        tryVerify(()=>row(0) !== null && row(1) !== null)
+        compare([row(0).entry.artist,row(0).detail,row(0).length],["Singer","Debut","3:05"])
+        compare([row(1).detail,row(1).length],["1999","12 tracks"])
+        verify(findItem(page,item=>item.expandable !== undefined && item.visible)===null,"no cover card is built in the list")
+        const model=findChild(page,"collectionTracks")
+        mouseClick(row(0),row(0).width/2,row(0).height/2)
+        tryCompare(model,"lastAction","play");compare(model.lastRow,0)
+        const reopened=createTemporaryObject(collectionFactory,test)
+        verify(reopened.listView,"the chosen view applies to the next collection")
+        findChild(reopened,"collectionViewSwitcher").activated(1)
+        compare(SettingsModel.kept("ui.collection.view"),"grid")
+        tryVerify(()=>findItem(reopened,item=>item.expandable !== undefined && item.visible)!==null)
     }
 
     function test_queries_keep_filters_and_order_and_drop_exclusions() {

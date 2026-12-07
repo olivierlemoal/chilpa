@@ -49,6 +49,9 @@ Item {
     property var technicalColumns: null
     // The columns of those rows (`AlbumRow.columns`).
     property var listColumns: ["year"]
+    // A row of the caller's own in place of `AlbumRow`, and its height.
+    property Component rowDelegate: null
+    property real listRowHeight: Metrics.rowRich
     property real viewportX: 0
     property real viewportWidth: width
     // A horizontal shelf fixes its one-row column count while keeping the
@@ -61,7 +64,7 @@ Item {
     readonly property int columns: layoutWidth <= 0 ? 0 : list ? 1 : fixedColumns > 0 ? fixedColumns
         : CardLayout.columns(width)
     readonly property real cardWidth: columns > 0 ? CardLayout.cardWidth : 0
-    readonly property real rowHeight: technical ? Metrics.rowCompact : list ? Metrics.rowRich : cardWidth + Metrics.cardTextGap + Metrics.cardTextHeight
+    readonly property real rowHeight: technical ? Metrics.rowCompact : list ? listRowHeight : cardWidth + Metrics.cardTextGap + Metrics.cardTextHeight
 
     signal open(int albumId, string title)
 
@@ -127,7 +130,9 @@ Item {
             span: grid.windowCount >= 0 ? Math.min(grid.columns, grid.windowCount - first) : model.span
             revision: grid.windowCount >= 0 ? grid.model.rev : model.revision
             group: grid.windowCount >= 0 ? "" : model.group
-            listDelegate: Component {
+            listDelegate: grid.rowDelegate || standardRow
+            Component {
+                id: standardRow
                 AlbumRow {
                     width: parent.width
                     technical: grid.technical

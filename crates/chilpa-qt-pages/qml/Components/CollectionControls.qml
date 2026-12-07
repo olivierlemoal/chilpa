@@ -14,8 +14,10 @@ Flow {
     property bool busy: false
     property bool silentWork: false
     property bool active: true
+    property bool listView: false
     signal refreshRequested()
     signal createPlaylistRequested()
+    signal viewChosen(bool list)
     spacing: Metrics.gap8
     function applyField(key, value, excludes) {
         const fields = Object.assign({}, about.filters || {})
@@ -104,5 +106,14 @@ Flow {
         value: controls.about.order || "added"
         options: (controls.about.order_options || []).map(option => ({value: option.value, text: option.label}))
         onPicked: value => controls.navigate({filters:controls.about.filters || {},order:value})
+    }
+    SegmentedControl {
+        objectName: "collectionViewSwitcher"
+        options: [
+            { glyph: Icons.list, tip: I18n.tr("List", I18n.rev) },
+            { glyph: Icons.layoutGrid, tip: I18n.tr("Grid", I18n.rev) }
+        ]
+        current: controls.listView ? 0 : 1
+        onActivated: (index) => controls.viewChosen(index === 0)
     }
 }
