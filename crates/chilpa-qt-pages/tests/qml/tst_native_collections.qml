@@ -135,7 +135,8 @@ TestCase {
         actions(page).openItem(items[2]);tryCompare(Navigation,"went",["source","fixture native:artist:1"])
     }
     function test_list_view_shows_track_rows_plays_them_and_is_remembered() {
-        Sources.pages={"fixture native:saved:all":document({items:[
+        Sources.pages={"fixture native:saved:all":document({order:"added",filters:{membership:"favorites"},
+            order_options:[{value:"added",label:"Date added"},{value:"title",label:"Title"}],items:[
             {rowToken:"row:0",kind:"track",ref:"track:1",title:"First song",artist:"Singer",album:"Debut",duration_ms:185000,added_at:1794246976,_host:{track_row:0}},
             {rowToken:"row:1",kind:"album",ref:"album:1",title:"Record",artist:"Band",year:1999,tracks:12,_host:{card_id:-1,track_row:-1}}
         ]})}
@@ -156,6 +157,14 @@ TestCase {
         const model=findChild(page,"collectionTracks")
         mouseClick(row(0),row(0).width/2,row(0).height/2)
         tryCompare(model,"lastAction","play");compare(model.lastRow,0)
+        const titles=findChild(page,"collectionColumnTitles")
+        verify(titles && titles.visible,"the list names its columns")
+        const title=name=>findItem(titles,item=>item.text === name && item.visible)
+        verify(title("Added").active,"the order in use is marked")
+        mouseClick(title("Artist"))
+        compare(NativePages.requests,[],"a column the plugin cannot sort by stays still")
+        mouseClick(title("Title"))
+        compare(NativePages.requests,[["fixture native:saved:all",{filters:{membership:"favorites"},order:"title"}]])
         const reopened=createTemporaryObject(collectionFactory,test)
         verify(reopened.listView,"the chosen view applies to the next collection")
         findChild(reopened,"collectionViewSwitcher").activated(1)

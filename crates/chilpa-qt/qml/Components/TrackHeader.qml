@@ -14,6 +14,9 @@ Item {
     // A list that can be reordered from its titles, and the order in use.
     property bool sortable: false
     property string order
+    // The orders the list offers; null when every sortable title is one.
+    property var sorts: null
+    function sorting(sort) { return sortable && sort !== "" && (!sorts || sorts.indexOf(sort) >= 0) }
 
     signal sortRequested(string order)
 
@@ -25,6 +28,7 @@ Item {
         { x: cols.sourceX, w: cols.sourceWidth, right: false, text: cols.names.source, sort: "" },
         { x: cols.qualityX, w: cols.quality, right: false, text: cols.names.quality, sort: "" },
         { x: cols.ratingX, w: cols.rating, right: false, text: cols.names.rating, sort: "" },
+        { x: cols.addedX, w: cols.added, right: false, text: cols.names.added, sort: "added" },
         { x: cols.playsX, w: cols.plays, right: true, text: cols.names.plays, sort: "plays" },
         { x: cols.timeX, w: cols.time, right: true, text: cols.names.time, sort: "duration" }
     ]
@@ -37,7 +41,7 @@ Item {
 
         Text {
             required property var modelData
-            readonly property bool active: head.sortable && modelData.sort !== "" && modelData.sort === head.order
+            readonly property bool active: head.sorting(modelData.sort) && modelData.sort === head.order
             x: modelData.x
             width: Math.max(0, modelData.w - Metrics.gap8)
             visible: modelData.w > 0
@@ -49,9 +53,9 @@ Item {
             font.weight: active ? Type.bold : Type.medium
             color: active ? Theme.color.textPrimary : Theme.color.textSecondary
 
-            HoverHandler { enabled: head.sortable && modelData.sort !== ""; cursorShape: Qt.PointingHandCursor }
+            HoverHandler { enabled: head.sorting(modelData.sort); cursorShape: Qt.PointingHandCursor }
             TapHandler {
-                enabled: head.sortable && modelData.sort !== ""
+                enabled: head.sorting(modelData.sort)
                 onTapped: head.sortRequested(modelData.sort)
             }
         }

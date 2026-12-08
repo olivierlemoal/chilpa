@@ -154,6 +154,7 @@ Item {
                 }
             }
             CollectionControls {
+                id:collectionControls
                 width:parent.width; source:page.source; about:page.about
                 busy:collection.busy; silentWork:actions.silentWork; active:page.activePage; listView:page.listView
                 onViewChosen: list=>page.chooseView(list)
@@ -162,6 +163,22 @@ Item {
             }
             Text { width:parent.width; visible:!!page.state.error || !!actions.actionError; text:actions.actionError || page.state.error || ""; textFormat:Text.PlainText; wrapMode:Text.Wrap; color:Theme.color.textSecondary }
             PillButton { visible:page.state.stale === true; text:I18n.tr("Reload",I18n.rev); enabled:!collection.busy; onClicked:actions.refreshCollection() }
+            // The column titles over the rows; the plugin's orders make them sortable.
+            Item {
+                width:parent.width
+                height:columnTitles.height
+                visible:page.listView
+                TrackHeader {
+                    id:columnTitles
+                    objectName:"collectionColumnTitles"
+                    x:Metrics.cardRing
+                    cols:trackColumns
+                    sortable:true
+                    sorts:(page.about.order_options || []).map(option=>option.value)
+                    order:page.about.order || "added"
+                    onSortRequested:order=>collectionControls.navigate({filters:page.about.filters || {},order:order})
+                }
+            }
         }
         footer:Column {
             width:grid.width
