@@ -97,6 +97,7 @@ Item {
                 onOpened: actions.openItem(entry,at)
                 onMenuRequested: (x,y)=>{ const point=mapToItem(page,x,y); actions.showMenu(entry,point.x,point.y,at) }
                 onFavoriteRequested: on=>actions.requestAction(entry,"favorite",0,0,on,at)
+                onReferenceRequested: reference=>{ if (page.about.plugin) Navigation.goKey("source",page.about.plugin+" native:"+reference) }
             }
         }
         cardDelegate: Component {

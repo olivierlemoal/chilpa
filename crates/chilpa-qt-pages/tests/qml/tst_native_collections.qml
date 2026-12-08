@@ -137,7 +137,7 @@ TestCase {
     function test_list_view_shows_track_rows_plays_them_and_is_remembered() {
         Sources.pages={"fixture native:saved:all":document({order:"added",filters:{membership:"favorites"},
             order_options:[{value:"added",label:"Date added"},{value:"title",label:"Title"}],items:[
-            {rowToken:"row:0",kind:"track",ref:"track:1",title:"First song",artist:"Singer",album:"Debut",duration_ms:185000,added_at:1794246976,_host:{track_row:0}},
+            {rowToken:"row:0",kind:"track",ref:"track:1",title:"First song",artist:"Singer",album:"Debut",artist_ref:"artist:9",album_ref:"album:5",duration_ms:185000,added_at:1794246976,_host:{track_row:0}},
             {rowToken:"row:1",kind:"album",ref:"album:1",title:"Record",artist:"Band",year:1999,tracks:12,_host:{card_id:-1,track_row:-1}}
         ]})}
         Sources.revision++
@@ -155,8 +155,19 @@ TestCase {
         tryVerify(()=>findItem(row(0),item=>item.objectName === "trackAdded" && item.visible && item.text === added) !== null,5000,"the date the track was added is shown")
         verify(findItem(page,item=>item.expandable !== undefined && item.visible)===null,"no cover card is built in the list")
         const model=findChild(page,"collectionTracks")
-        mouseClick(row(0),row(0).width/2,row(0).height/2)
+        const track=findItem(row(0),item=>item.artistLabel !== undefined && item.albumText !== undefined)
+        const at=label=>label.mapToItem(row(0),2,label.height/2)
+        const titleAt=at(track.creditedTitle)
+        mouseClick(row(0),titleAt.x,titleAt.y)
         tryCompare(model,"lastAction","play");compare(model.lastRow,0)
+        const artistAt=at(track.artistLabel)
+        mouseMove(row(0),artistAt.x,artistAt.y)
+        tryVerify(()=>track.artistHovered && track.artistLabel.font.underline,5000,"the artist reads as a link under the pointer")
+        mouseClick(row(0),artistAt.x,artistAt.y)
+        compare(Navigation.went,["source","fixture native:artist:9"])
+        const albumAt=at(track.albumText)
+        mouseClick(row(0),albumAt.x,albumAt.y)
+        compare(Navigation.went,["source","fixture native:album:5"])
         const titles=findChild(page,"collectionColumnTitles")
         verify(titles && titles.visible,"the list names its columns")
         const title=name=>findItem(titles,item=>item.text === name && item.visible)

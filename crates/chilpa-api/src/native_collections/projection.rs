@@ -146,6 +146,11 @@ pub(super) fn row(item: &Value, token: String) -> Value {
             row[field] = item[field].clone();
         }
     }
+    for field in ["artist_ref", "album_ref"] {
+        if let Some(reference) = item[field].as_str().filter(|reference| crate::native_page_request::valid_reference(reference)) {
+            row[field] = reference.into();
+        }
+    }
     row
 }
 pub(super) fn document(query: &Query, job: &Job) -> Value {
