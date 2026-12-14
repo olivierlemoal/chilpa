@@ -858,6 +858,29 @@ TestCase {
         compare(Navigation.went,["source","fixture native:album:5"])
         compare(listOf(page).selectedIndex,-1,"a followed credit does not select the row")
     }
+    function test_a_mixed_list_shows_the_date_added_sorts_from_its_names_and_links_its_artist() {
+        SettingsModel.keep(viewKey,"list")
+        const page=openList({knownCount:2,kinds:["album","track"],order:"added",
+            order_options:[{value:"added",label:"Date added"},{value:"title",label:"Title"}],items:[
+            {rowToken:"row:0",kind:"track",ref:"track:1",title:"First song",artist:"Singer",artist_ref:"artist:9",added_at:1794246976},
+            {rowToken:"row:1",kind:"album",ref:"album:1",title:"Record",artist:"Band"}]})
+        tryVerify(()=>listRow(page,1) !== null)
+        compare(listOf(page).rowKind,"feed")
+        const row=listRow(page,0),added=findChild(row,"collectionAdded")
+        verify(added.visible)
+        compare(added.text,Qt.formatDate(new Date(1794246976*1000),Locale.ShortFormat))
+        compare(findChild(listRow(page,1),"collectionAdded").text,"","an entry without a date leaves its cell empty")
+        const cell=name=>findChild(page,"collectionColumn-"+name)
+        verify(cell("added").visible && cell("added").sorted,"the order in use is marked on its column")
+        mouseClick(cell("item"),KitTheme.Metrics.gap8+2,cell("item").height/2)
+        compare(NativePages.requests,[["fixture native:saved:all",{filters:{},order:"title"}]],"the item's name orders by title")
+        const artist=findChild(row,"collectionArtist")
+        mouseClick(artist,2,artist.height/2)
+        compare(Navigation.went,["source","fixture native:artist:9"])
+        const band=findChild(listRow(page,1),"collectionArtist")
+        mouseClick(band,2,band.height/2)
+        compare(listOf(page).selectedIndex,1,"an artist without a page leaves the click to the row")
+    }
     function test_a_first_visit_shows_its_skeleton_before_any_view() {
         Sources.pages={"fixture native:saved:all":document({knownCount:20,kinds:["track"],items:[]})}
         const page=createTemporaryObject(watchedFactory,test,{visible:false})

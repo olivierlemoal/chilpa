@@ -148,14 +148,20 @@ Item {
                 {field: "year", label: I18n.tr("Year", I18n.rev), x: quality + Metrics.colQualityWide + Metrics.gap12, width: Metrics.colYear,
                  center: true, filter: filterOf("year")}]
     }
+    // A collection the plugin can order by date added has its dates to show.
+    readonly property bool showAdded: sortOf("added") !== ""
     readonly property var feedCells: {
         const x = Metrics.gap12 * 2 + Metrics.artFeed // derived: inset, cover and a gap
+        const added = showAdded ? Metrics.colKind + Metrics.gap12 : 0
         const item = Math.max(0, inner - Metrics.artFeed - Metrics.colKind - Metrics.colQualityWide - Metrics.feedHeart
-            - Metrics.button30 - Metrics.gap12 * 6) // derived: CollectionFeedRow's title cell
+            - Metrics.button30 - Metrics.gap12 * 6 - added) // derived: CollectionFeedRow's title cell
         const kind = x + item + Metrics.gap12
-        return [{field: "item", label: I18n.tr("Item", I18n.rev), x: x, width: item, filter: filterOf("artist")},
+        const quality = kind + Metrics.colKind + Metrics.gap12 + added
+        return [{field: "item", label: I18n.tr("Item", I18n.rev), x: x, width: item, filter: filterOf("artist"), sort: sortOf("title")},
                 {field: "type", label: I18n.tr("Type", I18n.rev), x: kind, width: Metrics.colKind, filter: filterOf("kind")},
-                {field: "quality", label: I18n.tr("Quality", I18n.rev), x: kind + Metrics.colKind + Metrics.gap12, width: Metrics.colQualityWide,
+                {field: "added", label: trackColumns.names.added, x: kind + Metrics.colKind + Metrics.gap12, width: added > 0 ? Metrics.colKind : 0,
+                 sort: sortOf("added")},
+                {field: "quality", label: I18n.tr("Quality", I18n.rev), x: quality, width: Metrics.colQualityWide,
                  filter: filterOf("quality")}]
     }
 
@@ -314,12 +320,14 @@ Item {
             rowIndex: index
             plugin: list.plugin
             favorites: list.favorites
+            showAdded: list.showAdded
             playing: list.isPlaying(entry)
             enabled: !!entry.rowToken
             selected: list.selectedIndex === index
             onActivated: list.activate(entry, index)
             onPlayed: list.actions.requestAction(entry, "play", 0, 0, false, index)
             onMenuRequested: (x, y) => list.menu(row, entry, x, y, index)
+            onReferenceRequested: reference => list.follow(reference)
         }
     }
 }

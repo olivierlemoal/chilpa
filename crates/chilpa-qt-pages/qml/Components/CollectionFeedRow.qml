@@ -23,6 +23,8 @@ Item {
     property bool selected: false
     // On where the plugin keeps favorites; off, the heart's cell stays empty.
     property bool favorites: false
+    // The date each entry joined the collection, in its own column after the kind.
+    property bool showAdded: false
 
     readonly property string kind: entry.kind || ""
     readonly property bool track: kind === "track"
@@ -38,6 +40,8 @@ Item {
     signal played()
     signal menuRequested(real x, real y)
     signal favoriteRequested(bool on)
+    // The artist's page, from its name.
+    signal referenceRequested(string reference)
 
     height: Metrics.rowFeed
     // Nothing of it plays now: dimmed, as QBZ and Tracks dim it.
@@ -106,7 +110,7 @@ Item {
             // QBZ's own arithmetic: six gaps for the five between its cells
             // when the source column is off, so its cells end a gap early.
             width: Math.max(0, cells.width - Metrics.artFeed - Metrics.colKind - Metrics.colQualityWide - Metrics.feedHeart
-                - Metrics.button30 - 6 * Metrics.gap12) // derived: FeedListRow.qml:259
+                - Metrics.button30 - 6 * Metrics.gap12 - (row.showAdded ? Metrics.colKind + Metrics.gap12 : 0)) // derived: FeedListRow.qml:259, and the added cell
             anchors.verticalCenter: parent.verticalCenter
             spacing: Metrics.gap2
             Text {
@@ -120,13 +124,16 @@ Item {
                 HoverHandler { id: titleHover }
             }
             Text {
+                objectName: "collectionArtist"
                 width: parent.width
                 visible: text !== ""
                 text: row.entry.artist || row.entry.subtitle || ""
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.pointSize: Type.meta
+                font.underline: artistLink.containsMouse
                 color: Theme.color.textSecondary
+                CollectionRowLink { id: artistLink; reference: row.entry.artist ? row.entry.artist_ref || "" : ""; onFollowed: row.referenceRequested(reference) }
             }
         }
 
@@ -146,6 +153,19 @@ Item {
                 font.letterSpacing: Metrics.kindTracking
                 color: Theme.color.textSecondary
             }
+        }
+
+        Text {
+            objectName: "collectionAdded"
+            width: Metrics.colKind
+            visible: row.showAdded
+            anchors.verticalCenter: parent.verticalCenter
+            // `added_at` is in seconds since the epoch.
+            text: visible && row.entry.added_at > 0 ? Qt.formatDate(new Date(row.entry.added_at * 1000), Locale.ShortFormat) : ""
+            elide: Text.ElideRight
+            font.pointSize: Type.small
+            font.features: { "tnum": 1 }
+            color: Theme.color.textSecondary
         }
 
         Item {
