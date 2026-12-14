@@ -5,18 +5,22 @@ import "qrc:/qt/qml/app/chilpa/kit/qml/Primitives"
 
 // The names over a collection's columns, drawn as Tracks draws its sheet
 // header (TrackSheetHeader): each name on its column, and a column that can
-// be filtered carries a chevron and answers a click. The list that draws
-// the rows says where each column is.
+// be filtered carries a chevron and answers a click. A column the collection
+// can be ordered by orders it from its name, and filters from its chevron.
+// The list that draws the rows says where each column is.
 Item {
     id: head
 
     // [{field, label, x, width}]; `filter` names the field of the rows the
     // column filters, where it can be filtered; `center: true` where the rows
-    // centre its values.
+    // centre its values; `sort` names the order the column's name asks for.
     required property var cells
     // Filtered field to selection, as TrackSheetHeader reads it.
     property var filters: ({})
+    // The order in use.
+    property string order: ""
     signal requested(string field, string label, Item anchor)
+    signal sortRequested(string order)
 
     height: Metrics.rowHeader + Metrics.gap12
 
@@ -29,6 +33,13 @@ Item {
             readonly property bool filter: key !== ""
             readonly property var selection: head.filters[key]
             readonly property bool filtered: selection !== undefined && selection !== null && (typeof selection === "boolean" || selection.length > 0)
+            readonly property string sortKey: typeof modelData.sort === "string" ? modelData.sort : ""
+            readonly property bool sorted: sortKey !== "" && sortKey === head.order
+            // A column that both sorts and filters filters from its chevron only.
+            function tap(x) {
+                if (filter && (sortKey === "" || x >= arrow.x - Metrics.gap8)) head.requested(key, modelData.label, cell)
+                else if (sortKey !== "") head.sortRequested(sortKey)
+            }
             objectName: "collectionColumn-" + modelData.field
             // Edges on whole pixels, so the name and the icon stay sharp where the columns split a fraction.
             readonly property real leftEdge: Math.round(modelData.x)
@@ -38,16 +49,16 @@ Item {
             width: Math.max(0, rightEdge - leftEdge - (modelData.center ? 0 : Metrics.gap2))
             height: head.height
             visible: modelData.width > 0
-            activeFocusOnTab: filter
+            activeFocusOnTab: filter || sortKey !== ""
             Accessible.role: Accessible.Button
             Accessible.name: modelData.label
             Accessible.onPressAction: if (cell.filter) head.requested(cell.key, modelData.label, cell)
             Keys.onReturnPressed: if (cell.filter) head.requested(cell.key, modelData.label, cell)
             Keys.onEnterPressed: if (cell.filter) head.requested(cell.key, modelData.label, cell)
-            Keys.onSpacePressed: if (cell.filter) head.requested(cell.key, modelData.label, cell)
+            Keys.onSpacePressed: cell.tap(0)
             Rectangle {
                 anchors.fill: parent
-                color: (cell.filtered || hover.hovered || cell.activeFocus) && cell.filter ? Theme.color.stateHover : "transparent"
+                color: (cell.filtered || hover.hovered || cell.activeFocus) && (cell.filter || cell.sortKey !== "") ? Theme.color.stateHover : "transparent"
             }
             Rectangle {
                 anchors.bottom: parent.bottom
@@ -67,8 +78,8 @@ Item {
                 horizontalAlignment: cell.modelData.center ? Text.AlignHCenter : Text.AlignLeft
                 elide: Text.ElideRight
                 font.pointSize: Type.label
-                font.weight: cell.filtered ? Type.bold : Type.medium
-                color: cell.filtered ? Theme.color.accent : Theme.color.textSecondary
+                font.weight: cell.filtered || cell.sorted ? Type.bold : Type.medium
+                color: cell.filtered ? Theme.color.accent : cell.sorted ? Theme.color.textPrimary : Theme.color.textSecondary
             }
             Icon {
                 id: arrow
@@ -81,8 +92,8 @@ Item {
                 size: Metrics.iconSm
                 color: cell.filtered ? Theme.color.accent : Theme.color.textTertiary
             }
-            HoverHandler { id: hover; cursorShape: cell.filter ? Qt.PointingHandCursor : Qt.ArrowCursor }
-            TapHandler { enabled: cell.filter; onTapped: head.requested(cell.key, cell.modelData.label, cell) }
+            HoverHandler { id: hover; cursorShape: cell.filter || cell.sortKey !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor }
+            TapHandler { enabled: cell.filter || cell.sortKey !== ""; onTapped: point => cell.tap(point.position.x) }
         }
     }
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: Metrics.hairline; color: Theme.color.strokeHairline }

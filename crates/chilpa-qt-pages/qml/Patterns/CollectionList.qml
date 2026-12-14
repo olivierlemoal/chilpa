@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import app.chilpa
 import app.chilpa.kit
+import app.chilpa.pages
 import "qrc:/qt/qml/app/chilpa/kit/qml/Theme"
 import "qrc:/qt/qml/app/chilpa/kit/qml/Primitives"
 import "qrc:/qt/qml/app/chilpa/kit/qml/Components"
@@ -75,6 +76,18 @@ Item {
     // The field a column filters, where the copy can filter it.
     // Only once the route is ready: before, the copy has nothing to filter.
     function filterOf(field) { return filtering && filtering.ready ? field : "" }
+    // The orders the plugin offers; a column of the same name orders the list from its name.
+    readonly property var orders: (about.order_options || []).map(option => option.value)
+    function sortOf(order) { return orders.indexOf(order) >= 0 ? order : "" }
+    // As the order picker in CollectionControls asks for it, keeping the filters.
+    function sortBy(order) {
+        const base = about.base_key || page.source
+        const route = NativePages.requestKey(base, JSON.stringify({filters: about.filters || {}, order: order}))
+        if (!route) return
+        SettingsModel.keep("ui.source.collection." + base, route)
+        Navigation.goKey("source", route)
+    }
+    function follow(reference) { if (plugin) Navigation.goKey("source", plugin + " native:" + reference) }
 
     // The row is the one playing when its queue entry is the player's.
     function isPlaying(entry) { return entry.kind === "track" && !!entry.path && entry.path === Player.path }
@@ -97,7 +110,8 @@ Item {
         width: view.width
         rich: SettingsModel.density === "rich"
         sheet: true
-        optionalColumns: ["index", "art", "time", "quality"].concat(list.favorites ? ["favorite"] : [])
+        optionalColumns: ["index", "art", "time", "quality", "added"].concat(list.favorites ? ["favorite"] : [])
+        showAdded: true
         showPlays: false
         showRating: false
         showSource: false
@@ -111,10 +125,11 @@ Item {
     readonly property var trackCells: {
         const c = trackColumns, names = c.names
         return [{field: "index", label: "#", x: c.indexX, width: c.showIndex ? c.index : 0},
-                {field: "title", label: names.title, x: c.titleX, width: c.titleW, filter: filterOf("title")},
-                {field: "artist", label: names.artist, x: c.artistX, width: c.artistW, filter: filterOf("artist")},
-                {field: "album", label: names.album, x: c.albumX, width: c.albumW, filter: filterOf("album")},
-                {field: "time", label: names.time, x: c.timeX, width: c.time},
+                {field: "title", label: names.title, x: c.titleX, width: c.titleW, filter: filterOf("title"), sort: sortOf("title")},
+                {field: "artist", label: names.artist, x: c.artistX, width: c.artistW, filter: filterOf("artist"), sort: sortOf("artist")},
+                {field: "album", label: names.album, x: c.albumX, width: c.albumW, filter: filterOf("album"), sort: sortOf("album")},
+                {field: "added", label: names.added, x: c.addedX, width: c.added, sort: sortOf("added")},
+                {field: "time", label: names.time, x: c.timeX, width: c.time, sort: sortOf("duration")},
                 {field: "quality", label: names.quality, x: c.qualityX, width: c.quality, filter: filterOf("quality")},
                 {field: "favorite", label: names.favorite, x: c.moreX, width: c.favorite, filter: filterOf("favorite")}]
     }
@@ -229,7 +244,9 @@ Item {
         CollectionColumnHeader {
             cells: list.rowKind === "track" ? list.trackCells : list.rowKind === "release" ? list.releaseCells : list.feedCells
             filters: list.filtering ? list.filtering.columns.filters : ({})
+            order: list.about.order || ""
             onRequested: (field, label, anchor) => filterBar.show(field, anchor)
+            onSortRequested: order => list.sortBy(order)
         }
     }
 
@@ -253,6 +270,7 @@ Item {
             onPlayed: list.actions.playList(entry, index)
             onMenuRequested: (x, y) => list.menu(row, entry, x, y, index)
             onFavoriteRequested: on => list.actions.requestAction(entry, "favorite", 0, 0, on, index)
+            onReferenceRequested: reference => list.follow(reference)
         }
     }
     Component {

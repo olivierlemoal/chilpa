@@ -40,6 +40,8 @@ Item {
     signal played()
     signal menuRequested(real x, real y)
     signal favoriteRequested(bool on)
+    // The artist's or the album's page, from its name.
+    signal referenceRequested(string reference)
 
     // A track's length as Tracks writes it (chilpa-api format::clock):
     // "3:32", or "1:02:03" past the hour.
@@ -133,6 +135,7 @@ Item {
         }
     }
     Text {
+        objectName: "collectionArtist"
         x: track.cols.artistX
         width: track.cols.artistW - Metrics.gap12
         visible: width > 0
@@ -141,7 +144,9 @@ Item {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         font.pointSize: Type.row
+        font.underline: artistLink.containsMouse
         color: Theme.color.textPrimary
+        CollectionRowLink { id: artistLink; reference: track.entry.artist_ref || ""; onFollowed: track.referenceRequested(reference) }
     }
     Text {
         objectName: "collectionAlbum"
@@ -153,7 +158,22 @@ Item {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         font.pointSize: Type.row
+        font.underline: albumLink.containsMouse
         color: track.rich ? Theme.color.textSecondary : Theme.color.textPrimary
+        CollectionRowLink { id: albumLink; reference: track.entry.album_ref || ""; onFollowed: track.referenceRequested(reference) }
+    }
+    Text {
+        objectName: "collectionAdded"
+        x: track.cols.addedX
+        width: Math.max(0, track.cols.added - Metrics.gap12)
+        visible: width > 0
+        anchors.verticalCenter: parent.verticalCenter
+        // `added_at` is in seconds since the epoch.
+        text: visible && track.entry.added_at > 0 ? Qt.formatDate(new Date(track.entry.added_at * 1000), Locale.ShortFormat) : ""
+        elide: Text.ElideRight
+        font.pointSize: Type.small
+        font.features: { "tnum": 1 }
+        color: Theme.color.textSecondary
     }
 
     // Quality and time where Tracks puts them, from the kit's own cells.

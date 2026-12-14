@@ -820,6 +820,44 @@ TestCase {
         mouseClick(title,title.width/2,title.height/2)
         tryCompare(asked,"count",1)
     }
+    function test_a_track_list_shows_the_date_added_sorts_from_its_names_and_links_its_credits() {
+        const page=openList({knownCount:1,kinds:["track"],order:"added",filters:{favorites:false},
+            order_options:[{value:"added",label:"Date added"},{value:"title",label:"Title"}],items:[
+            {rowToken:"row:0",kind:"track",ref:"track:1",title:"First song",artist:"Singer",album:"Debut",artist_ref:"artist:9",
+             album_ref:"album:5",duration_ms:185000,added_at:1794246976,_host:{track_row:0}}]})
+        tryVerify(()=>listRow(page,0) !== null)
+        const row=listRow(page,0)
+        const added=findChild(row,"collectionAdded")
+        compare(added.text,Qt.formatDate(new Date(1794246976*1000),Locale.ShortFormat))
+        const cell=name=>findChild(page,"collectionColumn-"+name)
+        verify(cell("added").visible && cell("added").sorted,"the order in use is marked on its column")
+        const head=findItem(page,item=>item.cells !== undefined && typeof item.sortRequested === "function")
+        const asked=createTemporaryObject(spyFactory,test,{target:head,signalName:"requested"})
+        // The artist cannot be ordered by: its whole cell filters.
+        mouseClick(cell("artist"),cell("artist").width/2,cell("artist").height/2)
+        compare(asked.count,1)
+        compare(NativePages.requests,[],"a column the plugin cannot order by asks for no order")
+        // The filter's popup takes the next click: close it first.
+        const closeFilter=()=>{ keyClick(Qt.Key_Escape);wait(100) }
+        closeFilter()
+        // The title can be: its chevron filters, its name orders.
+        mouseClick(cell("title"),cell("title").width-KitTheme.Metrics.gap8-KitTheme.Metrics.iconSm/2,cell("title").height/2)
+        compare(asked.count,2)
+        compare(NativePages.requests,[])
+        closeFilter()
+        mouseClick(cell("title"),KitTheme.Metrics.gap8+2,cell("title").height/2)
+        compare(asked.count,2)
+        compare(NativePages.requests,[["fixture native:saved:all",{filters:{favorites:false},order:"title"}]])
+        compare(Navigation.went,["source","fixture native:saved:all:filtered"])
+        const artist=findChild(row,"collectionArtist"),album=findChild(row,"collectionAlbum")
+        mouseMove(artist,2,artist.height/2)
+        tryVerify(()=>artist.font.underline,1000,"the artist reads as a link under the pointer")
+        mouseClick(artist,2,artist.height/2)
+        compare(Navigation.went,["source","fixture native:artist:9"])
+        mouseClick(album,2,album.height/2)
+        compare(Navigation.went,["source","fixture native:album:5"])
+        compare(listOf(page).selectedIndex,-1,"a followed credit does not select the row")
+    }
     function test_a_first_visit_shows_its_skeleton_before_any_view() {
         Sources.pages={"fixture native:saved:all":document({knownCount:20,kinds:["track"],items:[]})}
         const page=createTemporaryObject(watchedFactory,test,{visible:false})
